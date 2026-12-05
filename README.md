@@ -4,9 +4,9 @@
 
 Ask a question, set a reminder, or invoke a configured integration. The brain routes built-in skills, while a separate speech service handles transcription and synthesis. Native clients add device capabilities, depending on platform and permissions.
 
-[Try the animated reminder demo](https://project-workflow-demos.vercel.app/#jarvis)
+[Try the animated reminder demo](https://jarvis-live-demo.vercel.app/)
 
-[![Jarvis showing a completed reminder workflow](docs/demo-preview.png)](https://project-workflow-demos.vercel.app/#jarvis)
+[![Jarvis showing a completed reminder workflow](docs/demo-preview.png)](https://jarvis-live-demo.vercel.app/)
 
 ## Start the web assistant
 
