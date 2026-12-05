@@ -1,0 +1,61 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Jarvis for Windows: a tray app hosting https://jarvis.example.invalid in WebView2, with the native bridge,
+       the "Hey Jarvis" wake word and the background link from docs/NATIVE.md.
+       Built by .github/workflows/windows-jarvis.yml into one self-contained Jarvis-Windows-1.0.N.exe. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <ApplicationIcon>jarvis.ico</ApplicationIcon>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>Jarvis</AssemblyName>
+    <RootNamespace>Jarvis</RootNamespace>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Version>1.0.0</Version>
+    <Product>Jarvis</Product>
+    <Company>Jarvis</Company>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <NoWarn>$(NoWarn);CA1416;CS1998;CS4014</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4314.35" />
+    <!-- UI Automation (read the browser address and page text for "create a resume for this job") -->
+    <FrameworkReference Include="Microsoft.WindowsDesktop.App.WPF" />
+    <!-- "Hey Jarvis": openWakeWord models (downloaded by the workflow into wake/) -->
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.31.1" />
+    <!-- Listening memory: speech-to-text on the laptop (whisper.cpp, CPU). The native DLLs are embedded below and
+         written to %LOCALAPPDATA%\Jarvis\whisper at first use (Transcriber.Natives), so the app stays one exe. -->
+    <PackageReference Include="Whisper.net" Version="1.9.1" />
+    <PackageReference Include="Whisper.net.Runtime" Version="1.9.1" GeneratePathProperty="true" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="jarvis.ico" LogicalName="jarvis.ico" />
+    <EmbeddedResource Include="chat.html" LogicalName="chat.html" />
+    <EmbeddedResource Include="wake\*.onnx" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="$(PkgWhisper_net_Runtime)\build\win-x64\*.dll" LogicalName="whisper/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <!-- Whisper.net.Runtime would also copy every Windows build (x86/x64/arm64) next to the exe; they're embedded instead -->
+  <Target Name="DropLooseWhisperNatives" BeforeTargets="AssignTargetPaths">
+    <ItemGroup>
+      <_LooseWhisper Include="@(None)" Condition="$([System.String]::Copy('%(None.Identity)').ToLowerInvariant().Contains('whisper.net.runtime'))" />
+      <None Remove="@(_LooseWhisper)" />
+      <_EmbeddedWhisper Include="@(EmbeddedResource)" Condition="$([System.String]::Copy('%(EmbeddedResource.LogicalName)').StartsWith('whisper/'))" />
+    </ItemGroup>
+    <Error Condition="'@(_EmbeddedWhisper->Count())' != '4'" Text="whisper.cpp DLLs not found (PkgWhisper_net_Runtime='$(PkgWhisper_net_Runtime)')" />
+  </Target>
+
+</Project>

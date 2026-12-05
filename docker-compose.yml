@@ -1,0 +1,47 @@
+services:
+  brain:
+    build: ./brain
+    init: true
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      TZ: ${TZ:-UTC}
+      OWNER_USER: ${OWNER_USER:?Set OWNER_USER}
+      OWNER_PASSWORD: ${OWNER_PASSWORD:?Set OWNER_PASSWORD}
+      SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET}
+      EARS_URL: http://ears:9000
+      OLLAMA_URL: ${OLLAMA_URL:-http://mind:11434}
+      LOCAL_MODEL: ${LOCAL_MODEL:-qwen3:1.7b}
+      FREELLM_URL: ${FREELLM_URL:-http://freellm:3001/v1}
+      FREELLM_API_KEY: ${FREELLM_API_KEY:-}
+      CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:-}
+      JARVIS_COOLIFY_API: ${JARVIS_COOLIFY_API:-}
+      COOLIFY_TOKEN: ${COOLIFY_TOKEN:-}
+      JARVIS_SMTP_FROM: ${JARVIS_SMTP_FROM:-}
+      JARVIS_SMTP_SENDER: ${JARVIS_SMTP_SENDER:-}
+      JARVIS_MAIL_SIGNATURE: ${JARVIS_MAIL_SIGNATURE:-}
+      SHIELD_URL: ${SHIELD_URL:-http://shield:8100}
+      SHIELD_EMAIL: ${SHIELD_EMAIL:-}
+      SHIELD_PASSWORD: ${SHIELD_PASSWORD:-}
+      RESUME_URL: ${RESUME_URL:-http://resume-matcher:8000}
+      RESUME_WEB: ${RESUME_WEB:-}
+      CLIPVAULT_URL: ${CLIPVAULT_URL:-http://clipvault:8080}
+      ENCORE_URL: ${ENCORE_URL:-http://encore:8080}
+      JELLYFIN_URL: ${JELLYFIN_URL:-http://jellyfin:8096}
+      REEL_ADD_URL: ${REEL_ADD_URL:-http://get:8080}
+    volumes:
+      - jarvis-data:/data
+      - jarvis-storage:/storage:ro
+    depends_on:
+      - ears
+  ears:
+    build: ./ears
+    init: true
+    environment:
+      THREADS: "4"
+    volumes:
+      - jarvis-models:/models
+volumes:
+  jarvis-data:
+  jarvis-storage:
+  jarvis-models:

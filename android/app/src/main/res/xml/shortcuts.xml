@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="talk"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/talk_short"
+        android:shortcutLongLabel="@string/talk">
+        <intent
+            android:action="org.selfhosted.jarvis.LISTEN"
+            android:targetPackage="org.selfhosted.jarvis"
+            android:targetClass="org.selfhosted.jarvis.MainActivity" />
+    </shortcut>
+</shortcuts>

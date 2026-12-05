@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Jarvis</title><meta name="theme-color" content="#04070d">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/static/manifest.webmanifest"><link rel="icon" href="/static/icon.svg">
+<style>
+:root{--bg:#04070d;--panel:rgba(14,24,38,.72);--line:rgba(110,200,255,.16);--txt:#e6f3ff;--dim:#7f98ad;--cy:#46d8ff;--cy2:#1aa3ff;--ok:#38e3a0;--bad:#ff6b7a;--warn:#ffc35a}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{background:radial-gradient(1200px 700px at 50% 30%,#0b1a2b 0%,var(--bg) 60%);color:var(--txt);font:15px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;overflow-x:hidden}
+.wrap{max-width:820px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16px 120px}
+header{display:flex;align-items:center;gap:10px}
+header h1{font:600 15px/1 inherit;letter-spacing:.32em;margin:0;color:var(--cy)}
+header .sp{flex:1}
+.chip{border:1px solid var(--line);background:transparent;color:var(--dim);border-radius:999px;padding:6px 12px;font:13px inherit;cursor:pointer}
+.chip.on{color:var(--bg);background:var(--cy);border-color:var(--cy)}
+#stage{display:grid;place-items:center;margin:14px 0 4px}
+#orb{width:min(300px,72vw);height:min(300px,72vw);cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#state{text-align:center;color:var(--dim);font-size:13px;letter-spacing:.18em;text-transform:uppercase;min-height:20px}
+#heard{text-align:center;font-size:20px;min-height:30px;margin:8px 0 2px;color:#cfe9ff}
+#heard.partial{color:var(--dim)}
+#say{text-align:center;font-size:17px;color:var(--cy);min-height:24px;margin-bottom:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px 18px;margin:12px 0;backdrop-filter:blur(10px);animation:in .35s ease}
+@keyframes in{from{opacity:0}to{opacity:1}}
+.card h2{margin:0 0 10px;font:600 12px/1 inherit;letter-spacing:.2em;text-transform:uppercase;color:var(--cy)}
+.row{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.row .n{flex:1;min-width:0}.row .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.row .s{color:var(--dim);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dot{width:9px;height:9px;border-radius:50%;flex:none}.dot.ok{background:var(--ok);box-shadow:0 0 10px var(--ok)}.dot.bad{background:var(--bad);box-shadow:0 0 10px var(--bad)}
+.pbtn{border:1px solid var(--line);background:transparent;color:var(--cy);border-radius:999px;width:34px;height:34px;flex:none;cursor:pointer}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.tile{border:1px solid var(--line);border-radius:14px;padding:12px}.tile b{display:block;font-size:20px;color:#fff}.tile span{color:var(--dim);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.timer{font:300 44px/1.1 ui-monospace,Consolas,monospace;color:#fff;text-align:center}
+.grp{margin:10px 0}.grp b{color:var(--cy);font-size:12px;letter-spacing:.14em;text-transform:uppercase}.grp div{color:var(--dim);margin:4px 0 0 0}.grp i{color:#9fc7e3;font-style:normal}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:12px 16px max(12px,env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 40%)}
+#bar form{max-width:820px;margin:0 auto;display:flex;gap:8px}
+#bar input{flex:1;background:var(--panel);border:1px solid var(--line);color:var(--txt);border-radius:999px;padding:13px 18px;font:inherit;outline:none}
+#bar input:focus{border-color:var(--cy)}
+#bar button{border:0;background:var(--cy);color:var(--bg);border-radius:999px;padding:0 18px;font:600 14px inherit;cursor:pointer}
+.ask{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.ask button{border:1px solid var(--cy);background:transparent;color:var(--cy);border-radius:999px;padding:8px 16px;font:inherit;cursor:pointer}
+.ask button.p{background:var(--cy);color:var(--bg)}
+#login{max-width:340px;margin:16vh auto;padding:0 16px}#login input{width:100%;margin:6px 0;background:var(--panel);border:1px solid var(--line);color:var(--txt);border-radius:12px;padding:13px;font:inherit}
+#login button{width:100%;margin-top:8px;border:0;background:var(--cy);color:var(--bg);border-radius:12px;padding:13px;font:600 15px inherit}
+.err{color:var(--bad);font-size:14px;min-height:20px}.hide{display:none!important}
+.vault input{width:100%;background:#08111c;border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:11px;font:inherit;margin:8px 0}
+#mini{max-width:820px;margin:0 auto 10px;display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:8px 10px;backdrop-filter:blur(10px)}
+#mini img{width:42px;height:42px;border-radius:8px;object-fit:cover;background:#0b1a2b}#mini .n{flex:1;min-width:0}#mini .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#mini .s{color:var(--dim);font-size:13px}
+#mini button{background:transparent;border:0;color:var(--cy);font-size:18px;width:40px;height:40px;cursor:pointer;padding:0}
+select{background:#08111c;border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:8px;font:inherit}
+@media (max-width:900px),(pointer:coarse){.card,#mini{backdrop-filter:none!important;background:#0e1826}}
+.secret{font-family:ui-monospace,Consolas,monospace;filter:blur(6px);cursor:pointer;transition:filter .2s}.secret.show{filter:none}
+</style></head><body>
+<div id="login" class="hide">
+  <h1 style="text-align:center;letter-spacing:.4em;color:var(--cy);font-weight:500">JARVIS</h1>
+  <input id="lu" placeholder="Username" autocomplete="username"><input id="lp" type="password" placeholder="Password" autocomplete="current-password">
+  <button id="lb">Log in</button><div class="err" id="le"></div>
+</div>
+<div id="app" class="hide">
+  <div class="wrap">
+    <header><h1>JARVIS</h1><span class="sp"></span>
+      <button class="chip" id="hands" title="Listen for “Jarvis” all the time">Hey Jarvis</button>
+      <button class="chip on" id="voice" title="Speak replies">Voice</button>
+      <button class="chip" id="gear" title="Settings: voice, AI models">⚙</button></header>
+    <div id="stage"><canvas id="orb" style="will-change:transform" width="360" height="360"></canvas></div>
+    <div id="state">Tap the reactor to talk</div>
+    <div id="heard"></div><div id="say"></div>
+    <div id="cards"></div>
+  </div>
+  <div id="bar"><div id="mini" class="hide"><img alt=""><div class="n"><div class="t"></div><div class="s"></div></div><button data-b>⏮</button><button data-p>❚❚</button><button data-n>⏭</button></div><form id="f"><input id="q" placeholder="Type a command… (e.g. what is my top song this week)" autocomplete="off"><button>Send</button></form></div>
+</div>
+<script src="/static/jarvis.js"></script>
+</body></html>

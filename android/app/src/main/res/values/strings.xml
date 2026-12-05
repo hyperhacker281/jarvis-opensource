@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">Jarvis</string>
+    <string name="talk">Talk to Jarvis</string>
+    <string name="talk_short">Talk</string>
+    <string name="wa_send_desc">Lets Jarvis press Send in WhatsApp for a message you asked it to send by voice. It only acts inside WhatsApp, only for about 10 seconds after you say "send it", and only when the typed message is exactly yours.</string>
+    <string name="screen_read_desc">Lets Jarvis read the page in front of you when you ask, for example a job ad when you say "create a resume for this job". It reads the address bar, title and visible text of browsers and job apps, and sends them only to your own Jarvis server.</string>
+</resources>

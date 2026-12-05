@@ -1,0 +1,23 @@
+
+# Operator configuration and generated artifacts
+.env
+.env.*
+!.env.example
+*.local
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+*.log
+*.db
+*.db-wal
+*.db-shm
+.data/
+__pycache__/
+*.pyc
+node_modules/
+dist/
+.vercel/
+local.properties
+
+.venv/

@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meeting assistant</title>
+<style>
+  :root { --fg: #f2f4f8; --bg: #0a0e18; --font: 15px; --accent: #64c8ff; --muted: rgba(255,255,255,.55); --card: rgba(255,255,255,.06); --line: rgba(255,255,255,.12); }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--bg); color: var(--fg); font: var(--font)/1.4 "Segoe UI", system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden; }
+  button { font: inherit; font-size: .85em; color: var(--fg); background: var(--card); border: 1px solid var(--line); border-radius: 7px; padding: 4px 9px; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); color: #04121c; border-color: transparent; font-weight: 600; }
+  header { display: flex; gap: 6px; align-items: center; padding: 7px 8px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  select { font: inherit; font-size: .85em; color: var(--fg); background: var(--card); border: 1px solid var(--line); border-radius: 7px; padding: 4px; min-width: 0; flex: 1 1 140px; }
+  select option { background: #1a1f2b; color: #fff; }
+  #status { font-size: .75em; color: var(--muted); width: 100%; min-height: 1em; }
+  details { border-bottom: 1px solid var(--line); padding: 4px 8px; }
+  summary { cursor: pointer; font-size: .85em; color: var(--accent); }
+  textarea { width: 100%; font: inherit; color: var(--fg); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; resize: vertical; }
+  #context { min-height: 70px; margin-top: 5px; font-size: .9em; }
+  .ctxbar { display: flex; gap: 6px; margin: 4px 0; align-items: center; font-size: .8em; color: var(--muted); }
+  main { flex: 1; overflow-y: auto; padding: 8px; }
+  .msg { position: relative; margin: 6px 0; }
+  .msg .time { font-size: .7em; color: var(--muted); margin-right: 5px; }
+  .copy { position: absolute; top: 2px; right: 2px; display: none; padding: 1px 6px; font-size: .75em; }
+  .msg:hover > .copy { display: block; }
+  .caption { font-size: .88em; padding: 2px 4px; border-left: 2px solid var(--line); }
+  .caption .orig { color: var(--muted); font-size: .9em; }
+  .caption .who { color: var(--muted); font-size: .8em; }
+  .suggest { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; }
+  .suggest .head { font-size: .75em; color: var(--accent); }
+  .reply { padding: 4px 6px; border-radius: 7px; cursor: pointer; }
+  .reply:hover { background: rgba(100,200,255,.12); }
+  .reply .say { font-weight: 600; font-size: 1.05em; }
+  .reply .meaning { font-size: .85em; color: var(--muted); }
+  .user { margin-left: 18%; background: rgba(100,200,255,.16); border-radius: 12px 12px 3px 12px; padding: 6px 10px; white-space: pre-wrap; word-wrap: break-word; }
+  .ai { margin-right: 6%; background: var(--card); border: 1px solid var(--line); border-radius: 12px 12px 12px 3px; padding: 6px 10px; word-wrap: break-word; }
+  .ai .eng { font-size: .7em; color: var(--muted); }
+  .note { text-align: center; font-size: .75em; color: var(--muted); }
+  .ai p { margin: .3em 0; } .ai ul, .ai ol { margin: .3em 0; padding-left: 1.3em; } .ai h1, .ai h2, .ai h3, .ai h4 { font-size: 1em; margin: .5em 0 .2em; }
+  pre { background: rgba(0,0,0,.35); padding: 6px 8px; border-radius: 6px; overflow-x: auto; font-size: .85em; }
+  code { font-family: Consolas, monospace; background: rgba(0,0,0,.3); padding: 0 3px; border-radius: 3px; }
+  pre code { background: none; padding: 0; }
+  a { color: var(--accent); }
+  .thumbs { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 4px; }
+  .thumbs img { max-width: 150px; max-height: 100px; border-radius: 6px; border: 1px solid var(--line); cursor: zoom-in; }
+  .dots::after { content: "…"; animation: blink 1s infinite; } @keyframes blink { 50% { opacity: .2; } }
+  footer { border-top: 1px solid var(--line); padding: 6px 8px; }
+  #attach { display: flex; gap: 5px; flex-wrap: wrap; }
+  #attach .a { position: relative; } #attach img { height: 48px; border-radius: 5px; border: 1px solid var(--line); }
+  #attach .x { position: absolute; top: -6px; right: -6px; padding: 0 5px; font-size: .7em; border-radius: 9px; }
+  .row { display: flex; gap: 6px; align-items: flex-end; margin-top: 4px; }
+  #input { min-height: 38px; max-height: 160px; resize: none; }
+  #big { position: fixed; inset: 0; background: rgba(0,0,0,.85); display: none; align-items: center; justify-content: center; z-index: 9; cursor: zoom-out; }
+  #big img { max-width: 96%; max-height: 96%; }
+  body.drag main { outline: 2px dashed var(--accent); outline-offset: -6px; }
+  #follow { position: absolute; right: 14px; bottom: 96px; display: none; }
+  /* owner 2026-11-21: the cursor never changes over the panel (it shows in screen sharing) */
+  *, *::before, *::after, a, button, textarea, input, select, summary, .reply { cursor: default !important; }
+  #strip { display: flex; align-items: center; gap: 6px; padding: 3px 6px 3px 10px; font-size: .75em; color: var(--muted); background: rgba(255,255,255,.04); border-bottom: 1px solid var(--line); user-select: none; }
+  #strip .t { flex: 1; letter-spacing: .02em; }
+  #strip button { padding: 0 7px; font-size: 1em; border: none; background: none; color: var(--muted); }
+  #grip { position: fixed; right: 0; bottom: 0; width: 16px; height: 16px; z-index: 8; background: linear-gradient(135deg, transparent 50%, var(--line) 50%, var(--line) 60%, transparent 60%, transparent 70%, var(--line) 70%, var(--line) 80%, transparent 80%); }
+</style>
+</head>
+<body>
+<div id="strip" title="Drag to move"><span class="t">⋮⋮ Meeting assistant · hidden from screen sharing</span><button id="pause" title="Pause suggestions">⏸</button><button id="close" title="Hide (tray → Meeting translate → Open the assistant)">✕</button></div>
+<div id="grip" title="Drag to resize"></div>
+<header>
+  <select id="meeting" title="Saved meeting chats"></select>
+  <button id="shot" title="Send a screenshot of the meeting's screen to the AI">📷 Read screen</button>
+  <button id="crop" title="Drag a rectangle over the screen: just that part goes to the AI (hidden from screen sharing)">✂ Area</button>
+  <button id="copyall" title="Copy the whole chat">⧉ Copy all</button>
+  <button id="menu" title="Colours, text size, AI">⚙</button>
+  <div id="status"></div>
+</header>
+<details id="ctxbox">
+  <summary>Context for the AI — who, topic, your goals, notes</summary>
+  <textarea id="context" placeholder="e.g. Call with Anna Schmidt (procurement, Siemens). Topic: renewing the support contract. My goal: 2 years at the current price; I can offer faster response times."></textarea>
+  <div class="ctxbar"><span id="ctxnote">Saved automatically · used by every suggestion and answer</span><span style="flex:1"></span><button id="ctxuse" style="display:none">Use this context now</button><button id="ctxclear">Clear</button></div>
+</details>
+<main id="log"></main>
+<button id="follow">↓ Newest</button>
+<footer>
+  <div id="attach"></div>
+  <div class="row">
+    <textarea id="input" rows="1" placeholder="Ask the AI… (Enter sends · paste or drop images)"></textarea>
+    <button id="send" class="primary">Send</button>
+  </div>
+</footer>
+<div id="big"><img alt=""></div>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const post = m => window.chrome && chrome.webview ? chrome.webview.postMessage(m) : console.log(m);
+const log = $("#log");
+let items = new Map(), readOnly = false, attachments = [], lastUserScroll = 0, programmatic = false;
+
+function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function hhmm(t) { const d = new Date(t); return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }); }
+
+// small markdown: code blocks, inline code, bold, italic, links, headings, lists, paragraphs
+function inline(s) {
+  s = esc(s);
+  const codes = [];
+  s = s.replace(/`([^`]+)`/g, (_, c) => { codes.push(c); return "\u0000" + (codes.length - 1) + "\u0000"; });
+  s = s.replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<i>$2</i>").replace(/(^|\W)_([^_\n]+)_(?=\W|$)/g, "$1<i>$2</i>");
+  s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2">$1</a>');
+  s = s.replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, '$1<a href="$2">$2</a>');
+  return s.replace(/\u0000(\d+)\u0000/g, (_, i) => "<code>" + codes[+i] + "</code>");
+}
+function md(src) {
+  const out = [], lines = String(src ?? "").replace(/\r/g, "").split("\n");
+  let i = 0, list = null, para = [];
+  const flush = () => { if (para.length) { out.push("<p>" + para.map(inline).join("<br>") + "</p>"); para = []; } };
+  const endList = () => { if (list) { out.push("</" + list + ">"); list = null; } };
+  while (i < lines.length) {
+    const l = lines[i];
+    if (/^```/.test(l)) {
+      flush(); endList();
+      const code = []; i++;
+      while (i < lines.length && !/^```/.test(lines[i])) code.push(lines[i++]);
+      out.push("<pre><code>" + esc(code.join("\n")) + "</code></pre>"); i++; continue;
+    }
+    let m;
+    if ((m = /^(#{1,4})\s+(.*)/.exec(l))) { flush(); endList(); out.push("<h" + m[1].length + ">" + inline(m[2]) + "</h" + m[1].length + ">"); }
+    else if ((m = /^\s*[-*•]\s+(.*)/.exec(l))) { flush(); if (list !== "ul") { endList(); out.push("<ul>"); list = "ul"; } out.push("<li>" + inline(m[1]) + "</li>"); }
+    else if ((m = /^\s*\d+[.)]\s+(.*)/.exec(l))) { flush(); if (list !== "ol") { endList(); out.push("<ol>"); list = "ol"; } out.push("<li>" + inline(m[1]) + "</li>"); }
+    else if (!l.trim()) { flush(); endList(); }
+    else { endList(); para.push(l); }
+    i++;
+  }
+  flush(); endList();
+  return out.join("");
+}
+
+function plain(it) {
+  const t = "[" + hhmm(it.t) + "] ";
+  switch (it.kind) {
+    case "caption": return t + "Them: " + it.text + (it.orig ? "\n           (" + it.orig + ")" : "");
+    case "suggest": return t + "You could say:\n" + (it.replies || []).map(r => "  • " + r.say + (r.meaning ? " — " + r.meaning : "")).join("\n");
+    case "user": return t + "Me: " + it.text + ((it.images || []).length ? " [" + it.images.length + " image(s)]" : "");
+    case "ai": return t + "AI" + (it.engine ? " (" + it.engine + ")" : "") + ": " + it.text;
+    default: return t + it.text;
+  }
+}
+
+function thumbs(list) {
+  if (!list || !list.length) return "";
+  return '<div class="thumbs">' + list.map(u => '<img src="' + esc(u) + '" alt="image">').join("") + "</div>";
+}
+
+function render(it) {
+  const el = document.createElement("div");
+  el.className = "msg " + it.kind;
+  el.dataset.id = it.id;
+  let h = "";
+  switch (it.kind) {
+    case "caption":
+      h = '<span class="time">' + hhmm(it.t) + '</span><span class="who">Them</span> ' + esc(it.text) + (it.orig ? '<div class="orig">' + esc(it.orig) + "</div>" : "");
+      break;
+    case "suggest": {
+      const reps = it.replies || [];
+      const head = it.pending && !reps.length ? '<span class="dots">Thinking</span>'
+        : "You could say" + (it.engine ? " · " + esc(it.engine) : "") + (reps.length ? " · click to copy" : "");
+      h = '<div class="head">' + head + "</div>" +
+        reps.map((r, i) => '<div class="reply" data-i="' + i + '"><div class="say">' + esc(r.say) + "</div>" + (r.meaning ? '<div class="meaning">' + esc(r.meaning) + "</div>" : "") + "</div>").join("");
+      break;
+    }
+    case "user":
+      h = esc(it.text) + thumbs(it.images);
+      break;
+    case "ai":
+      h = it.pending ? '<span class="dots">Thinking</span>' : md(it.text) + (it.engine ? '<div class="eng">' + esc(it.engine) + " · " + hhmm(it.t) + "</div>" : "");
+      h += thumbs(it.images);
+      break;
+    default:
+      h = esc(it.text);
+  }
+  el.innerHTML = h + (it.pending ? "" : '<button class="copy" title="Copy">⧉</button>');
+  return el;
+}
+
+function nearBottom() { return log.scrollHeight - log.scrollTop - log.clientHeight < 60; }
+function follow(force) {
+  if (force || nearBottom() || Date.now() - lastUserScroll > 8000) { programmatic = true; log.scrollTop = log.scrollHeight; $("#follow").style.display = "none"; }
+  else $("#follow").style.display = "block";
+}
+log.addEventListener("scroll", () => {
+  if (programmatic) { programmatic = false; return; }
+  lastUserScroll = Date.now();
+  if (nearBottom()) $("#follow").style.display = "none";
+});
+$("#follow").onclick = () => follow(true);
+
+function upsert(it) {
+  const old = log.querySelector('[data-id="' + it.id + '"]');
+  items.set(it.id, it);
+  const el = render(it);
+  if (old) old.replaceWith(el); else log.appendChild(el);
+  follow(false);
+}
+
+log.addEventListener("click", e => {
+  const img = e.target.closest(".thumbs img");
+  if (img) { $("#big img").src = img.src; $("#big").style.display = "flex"; return; }
+  const a = e.target.closest("a");
+  if (a) { e.preventDefault(); post({ type: "link", url: a.href }); return; }
+  const msg = e.target.closest(".msg"); if (!msg) return;
+  const it = items.get(msg.dataset.id); if (!it) return;
+  if (e.target.closest(".copy")) { post({ type: "copy", text: it.kind === "ai" || it.kind === "user" ? it.text : plain(it) }); flash("Copied"); return; }
+  const r = e.target.closest(".reply");
+  if (r) { post({ type: "copy", text: it.replies[+r.dataset.i].say }); flash("Copied: " + it.replies[+r.dataset.i].say); }
+});
+$("#big").onclick = () => $("#big").style.display = "none";
+
+let statusTimer;
+function flash(s, ms) { $("#status").textContent = s; clearTimeout(statusTimer); statusTimer = setTimeout(() => $("#status").textContent = baseStatus, ms || 2000); }
+let baseStatus = "";
+
+$("#copyall").onclick = () => { post({ type: "copy", text: [...items.values()].map(plain).join("\n") }); flash("Whole chat copied"); };
+$("#shot").onclick = () => { if (readOnly) return; post({ type: "readScreen", text: $("#input").value.trim() }); $("#input").value = ""; };
+$("#crop").onclick = () => { if (readOnly) return; post({ type: "cropScreen", text: $("#input").value.trim() }); $("#input").value = ""; };
+$("#menu").onclick = () => post({ type: "menu" });
+$("#meeting").onchange = e => post({ type: "open", id: e.target.value });
+
+let ctxTimer;
+$("#context").addEventListener("input", () => { if (readOnly) return; clearTimeout(ctxTimer); ctxTimer = setTimeout(() => post({ type: "context", text: $("#context").value }), 400); });
+$("#ctxclear").onclick = () => { if (readOnly) return; $("#context").value = ""; post({ type: "context", text: "" }); };
+$("#ctxuse").onclick = () => post({ type: "useContext", text: $("#context").value });
+
+function send() {
+  if (readOnly) return;
+  const text = $("#input").value.trim();
+  if (!text && !attachments.length) return;
+  post({ type: "send", text, images: attachments });
+  $("#input").value = ""; attachments = []; drawAttach(); grow();
+}
+$("#send").onclick = send;
+$("#input").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } });
+function grow() { const t = $("#input"); t.style.height = "auto"; t.style.height = Math.min(160, t.scrollHeight + 2) + "px"; }
+$("#input").addEventListener("input", grow);
+
+function addFiles(files) {
+  for (const f of files) {
+    if (!f.type.startsWith("image/")) continue;
+    const r = new FileReader();
+    r.onload = () => { attachments.push(r.result); drawAttach(); };
+    r.readAsDataURL(f);
+  }
+}
+function drawAttach() {
+  $("#attach").innerHTML = attachments.map((u, i) => '<div class="a"><img src="' + u + '"><button class="x" data-i="' + i + '">×</button></div>').join("");
+}
+$("#attach").onclick = e => { const x = e.target.closest(".x"); if (x) { attachments.splice(+x.dataset.i, 1); drawAttach(); } };
+$("#input").addEventListener("paste", e => { const f = [...(e.clipboardData?.files || [])]; if (f.length) { e.preventDefault(); addFiles(f); } });
+document.addEventListener("dragover", e => { e.preventDefault(); document.body.classList.add("drag"); });
+document.addEventListener("dragleave", e => { if (!e.relatedTarget) document.body.classList.remove("drag"); });
+document.addEventListener("drop", e => { e.preventDefault(); document.body.classList.remove("drag"); addFiles([...(e.dataTransfer?.files || [])]); });
+
+function look(l) {
+  const r = document.documentElement.style;
+  if (l.fg) r.setProperty("--fg", l.fg);
+  if (l.bg) r.setProperty("--bg", l.bg);
+  if (l.font) r.setProperty("--font", l.font + "px");
+}
+
+if (window.chrome && chrome.webview) chrome.webview.addEventListener("message", e => {
+  const m = e.data;
+  switch (m.type) {
+    case "meetings": {
+      const sel = $("#meeting");
+      sel.innerHTML = (m.current ? "" : '<option value="">— no meeting yet —</option>') +
+        m.list.map(x => '<option value="' + esc(x.id) + '">' + esc(x.title) + (x.id === m.current ? (m.live ? " · live" : " · latest") : "") + "</option>").join("");
+      sel.value = m.viewing || m.current || "";
+      break;
+    }
+    case "entries":
+      items = new Map(); log.innerHTML = "";
+      readOnly = !!m.readOnly;
+      for (const it of m.items) { items.set(it.id, it); log.appendChild(render(it)); }
+      $("#context").value = m.context || "";
+      $("#context").readOnly = readOnly;
+      $("#ctxuse").style.display = readOnly ? "" : "none";
+      $("#ctxclear").style.display = readOnly ? "none" : "";
+      $("#ctxnote").textContent = readOnly ? "This saved meeting's context" : "Saved automatically · used by every suggestion and answer";
+      $("#input").disabled = $("#send").disabled = $("#shot").disabled = $("#crop").disabled = readOnly;
+      $("#input").placeholder = readOnly ? "A saved meeting — pick the latest one above to chat" : "Ask the AI… (Enter sends · paste or drop images)";
+      if (!m.context && !readOnly && !m.items.length) $("#ctxbox").open = true;
+      follow(true);
+      break;
+    case "add": case "update": upsert(m.item); break;
+    case "remove": { const el = log.querySelector('[data-id="' + m.id + '"]'); if (el) el.remove(); items.delete(m.id); break; }
+    case "paused": $("#pause").textContent = m.on ? "▶" : "⏸"; $("#pause").title = m.on ? "Resume suggestions" : "Pause suggestions"; break;
+    case "status": baseStatus = m.text || ""; $("#status").textContent = baseStatus; break;
+    case "flash": flash(m.text, 3000); break;
+    case "look": look(m); break;
+    case "focusInput": $("#input").focus(); break;
+  }
+});
+// own move / resize: the app moves the window while the button is down (no Windows move loop, no outline)
+$("#strip").addEventListener("mousedown", e => { if (e.button === 0 && !e.target.closest("button")) { e.preventDefault(); post({ type: "dragStart" }); } });
+$("#grip").addEventListener("mousedown", e => { if (e.button === 0) { e.preventDefault(); post({ type: "resizeStart" }); } });
+$("#close").onclick = () => post({ type: "close" });
+$("#pause").onclick = () => post({ type: "pauseSuggest" });
+// the panel doesn't take focus on clicks; only a click into a text field asks for the keyboard
+document.addEventListener("mousedown", e => { if (e.target.closest("textarea, input, select")) post({ type: "focus" }); }, true);
+post({ type: "ready" });
+</script>
+</body>
+</html>
